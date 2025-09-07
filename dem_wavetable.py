@@ -368,6 +368,9 @@ def create_wavetable_from_dem(elevation_data, num_waves=32, num_samples=2048,
                 wavetable_clipped = np.clip(wavetable, p2, p98)
                 # Normalize clipped data to [-1, 1] range
                 wavetable = 2.0 * (wavetable_clipped - p2) / (p98 - p2) - 1.0
+                # Center around zero to prevent DC offset and wave flipping
+                wavetable_mean = np.nanmean(wavetable)
+                wavetable -= wavetable_mean
             else:
                 wavetable.fill(0.0)
         else:
