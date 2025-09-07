@@ -755,7 +755,6 @@ def main():
         num_waves=128, 
         num_samples=2048, 
         direction=direction,
-        normalize_method='global',
         detrend='mean'  # Add mean removal for better audio
     )
     
