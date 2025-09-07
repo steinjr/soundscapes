@@ -549,9 +549,69 @@ def render_frame_4k_dem(elevation_data, hillshade, width, height, frame_idx, out
     if direction == 'horizontal':
         ax.axhline(y=bar_pos, color='red', linewidth=4, alpha=0.9, antialiased=True)
         ax.axhline(y=bar_pos, color='white', linewidth=1.5, alpha=0.7, antialiased=True)  # Inner glow
+        
+        # Add elevation-responsive particles along the scanning line
+        if valid_elevations.size > 0:
+            # Extract elevation profile along the scanning line
+            scan_row = int(np.clip(bar_pos, 0, height-1))
+            elevation_profile = elevation_data[scan_row, :]
+            
+            # Create particles at intervals along the line
+            particle_spacing = max(width // 40, 10)  # ~40 particles across width
+            x_positions = np.arange(0, width, particle_spacing)
+            
+            for x_pos in x_positions:
+                if x_pos < width:
+                    elev = elevation_profile[int(x_pos)]
+                    if not np.isnan(elev):
+                        # Particle size and alpha based on elevation
+                        normalized_elev = (elev - elev_min) / max(1e-12, elev_max - elev_min)
+                        particle_size = 15 + normalized_elev * 25  # Size 15-40 based on elevation
+                        particle_alpha = 0.3 + normalized_elev * 0.4  # Alpha 0.3-0.7
+                        
+                        # Color based on elevation (cool to warm)
+                        if normalized_elev < 0.33:
+                            particle_color = 'cyan'
+                        elif normalized_elev < 0.66:
+                            particle_color = 'yellow'
+                        else:
+                            particle_color = 'orange'
+                        
+                        ax.scatter(x_pos, bar_pos, s=particle_size, c=particle_color, 
+                                 alpha=particle_alpha, edgecolors='white', linewidth=0.5)
     else:
         ax.axvline(x=bar_pos, color='red', linewidth=4, alpha=0.9, antialiased=True)
         ax.axvline(x=bar_pos, color='white', linewidth=1.5, alpha=0.7, antialiased=True)  # Inner glow
+        
+        # Add elevation-responsive particles along the scanning line
+        if valid_elevations.size > 0:
+            # Extract elevation profile along the scanning line
+            scan_col = int(np.clip(bar_pos, 0, width-1))
+            elevation_profile = elevation_data[:, scan_col]
+            
+            # Create particles at intervals along the line
+            particle_spacing = max(height // 40, 10)  # ~40 particles across height
+            y_positions = np.arange(0, height, particle_spacing)
+            
+            for y_pos in y_positions:
+                if y_pos < height:
+                    elev = elevation_profile[int(y_pos)]
+                    if not np.isnan(elev):
+                        # Particle size and alpha based on elevation
+                        normalized_elev = (elev - elev_min) / max(1e-12, elev_max - elev_min)
+                        particle_size = 15 + normalized_elev * 25  # Size 15-40 based on elevation
+                        particle_alpha = 0.3 + normalized_elev * 0.4  # Alpha 0.3-0.7
+                        
+                        # Color based on elevation (cool to warm)
+                        if normalized_elev < 0.33:
+                            particle_color = 'cyan'
+                        elif normalized_elev < 0.66:
+                            particle_color = 'yellow'
+                        else:
+                            particle_color = 'orange'
+                        
+                        ax.scatter(bar_pos, y_pos, s=particle_size, c=particle_color, 
+                                 alpha=particle_alpha, edgecolors='white', linewidth=0.5)
     
     out_path = out_dir / f"frame_{frame_idx:06d}.png"
     fig.savefig(out_path, dpi=100, bbox_inches=None, pad_inches=0)
@@ -774,15 +834,15 @@ def main():
     print("=" * 60)
     
     # Project setup - change these variables for your project
-    project_name = "California_New"  # Change this for each project
-    location_name = "tunemah_peak"      # Change this for each location
+    project_name = "Arizona"  # Change this for each project
+    location_name = "chiricahua"      # Change this for each location
     direction = 'vertical'  # 'horizontal' (north-south) or 'vertical' (east-west)
     
     # Center point coordinates - change these for your area of interest
-    center_lat = 36.980478   # Center latitude (decimal degrees)
-    center_lon = -118.682556  # Center longitude (decimal degrees)
+    center_lat = 31.854842   # Center latitude (decimal degrees)
+    center_lon = -109.465880  # Center longitude (decimal degrees)
     bounding_box_size_km = 15.0  # Size of bounding box in kilometers
-    
+
     # Calculate bounding box for 4K frame
     north, south, east, west = calculate_bounding_box(center_lat, center_lon, bounding_box_size_km)
     
