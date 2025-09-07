@@ -12,6 +12,7 @@ from pathlib import Path
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 import imageio.v2 as imageio
 import math
+from dem_config import get_global_config, update_config
 
 # Configuration for 4K frame export
 EXPORT_4K_FRAMES = True
@@ -833,12 +834,15 @@ def main():
     print("DEM to Wavetable Converter v3.0 - 4K Frame Export Edition")
     print("=" * 60)
     
-    # Project setup - change these variables for your project
+    # Initialize configuration system (new addition)
+    config = get_global_config()
+    
+    # Project setup - change these variables for your project (keeping existing for now)
     project_name = "Arizona"  # Change this for each project
     location_name = "chiricahua"      # Change this for each location
     direction = 'vertical'  # 'horizontal' (north-south) or 'vertical' (east-west)
     
-    # Center point coordinates - change these for your area of interest
+    # Center point coordinates - change these for your area of interest (keeping existing for now)
     center_lat = 31.854842   # Center latitude (decimal degrees)
     center_lon = -109.465880  # Center longitude (decimal degrees)
     bounding_box_size_km = 15.0  # Size of bounding box in kilometers
