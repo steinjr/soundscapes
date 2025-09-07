@@ -1,0 +1,25 @@
+# Auto-detect text files and normalize line endings to LF in the repo
+* text=auto eol=lf
+
+# Explicitly enforce LF endings for common code files
+*.py   text eol=lf
+*.sh   text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+
+# Windows-specific files that can safely use CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Binary files (never modify line endings)
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.wav  binary
+*.mp3  binary
+*.zip  binary
+*.exe  binary
+*.dll  binary
