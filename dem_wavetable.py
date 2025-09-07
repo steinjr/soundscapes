@@ -14,14 +14,7 @@ import imageio.v2 as imageio
 import math
 from dem_config import get_global_config, update_config
 
-# Configuration for 4K frame export
-EXPORT_4K_FRAMES = True
-SAVE_GIF_FROM_FRAMES = True  # use frames→gif, not FuncAnimation save
-SAVE_MP4_FROM_FRAMES = True  # MP4 export (smaller, higher quality than GIF)
-FRAME_FPS = 30
-MP4_FPS = FRAME_FPS
-FRAMESET_NAME_DEM = "frames_4k_full_dem"
-FRAMESET_NAME_DEM_WAVE = "frames_4k_dem_plus_wave"
+# Configuration now handled by dem_config.py
 
 def calculate_bounding_box(center_lat, center_lon, size_km):
     """
@@ -48,7 +41,7 @@ def progress_for_frame(f, total_frames, eased=True):
     p = (f + 0.5) / max(1, total_frames)  # 0..1
     return ease_sine_in_out(p) if eased else p
 
-def setup_project_directory(project_name, base_path="K:/projects/art/sounds_of_geography"):
+def setup_project_directory(project_name, base_path="./projects/dem_wavetables"):
     """
     Create organized project directory structure.
     
@@ -753,8 +746,10 @@ def frames_to_mp4(frames_dir, out_mp4, fps):
 def create_wavetable_animation(elevation_data, wavetable, project_dirs, location_name, direction, 
                                bpm=100, bars=4, fps=None):
     """Create 4K frame export with smooth continuous red bar and blended waveforms."""
+    config = get_global_config()
+    
     if fps is None:
-        fps = FRAME_FPS
+        fps = config.animation.frame_fps
     os.makedirs(project_dirs['visualizations'], exist_ok=True)
 
     # FIX: use bpm (not bmp)
@@ -765,10 +760,10 @@ def create_wavetable_animation(elevation_data, wavetable, project_dirs, location
 
     print(f"Creating 4K frame export: {total_time:.1f}s at {fps} fps ({total_frames} frames)")
 
-    if not EXPORT_4K_FRAMES:
-        print("4K frame export disabled (EXPORT_4K_FRAMES=False). Skipping frame rendering.")
-        dem_dir = os.path.join(project_dirs['visualizations'], FRAMESET_NAME_DEM)
-        dem_wave_dir = os.path.join(project_dirs['visualizations'], FRAMESET_NAME_DEM_WAVE)
+    if not config.animation.export_4k_frames:
+        print("4K frame export disabled. Skipping frame rendering.")
+        dem_dir = os.path.join(project_dirs['visualizations'], config.animation.frameset_name_dem)
+        dem_wave_dir = os.path.join(project_dirs['visualizations'], config.animation.frameset_name_dem_wave)
         return (dem_dir, dem_wave_dir), []
 
     # Precompute hillshade once
@@ -777,8 +772,8 @@ def create_wavetable_animation(elevation_data, wavetable, project_dirs, location
     bg = np.nan_to_num(elevation_data, nan=(np.nanmedian(valid) if valid.size else 0.0))
     hillshade = ls.hillshade(bg, vert_exag=2)
 
-    dem_dir = os.path.join(project_dirs['visualizations'], FRAMESET_NAME_DEM)
-    dem_wave_dir = os.path.join(project_dirs['visualizations'], FRAMESET_NAME_DEM_WAVE)
+    dem_dir = os.path.join(project_dirs['visualizations'], config.animation.frameset_name_dem)
+    dem_wave_dir = os.path.join(project_dirs['visualizations'], config.animation.frameset_name_dem_wave)
     os.makedirs(dem_dir, exist_ok=True)
     os.makedirs(dem_wave_dir, exist_ok=True)
 
@@ -807,7 +802,7 @@ def create_wavetable_animation(elevation_data, wavetable, project_dirs, location
     print(f"Frame export complete!\n  DEM only: {dem_dir}\n  DEM + waveform: {dem_wave_dir}")
 
     gif_paths = []
-    if SAVE_GIF_FROM_FRAMES:
+    if config.animation.save_gif_from_frames:
         print("\nAssembling GIFs from frames...")
         dem_gif = os.path.join(project_dirs['visualizations'], f"{location_name}_full_dem_4k.gif")
         dem_wave_gif = os.path.join(project_dirs['visualizations'], f"{location_name}_dem_plus_wave_4k.gif")
@@ -815,7 +810,7 @@ def create_wavetable_animation(elevation_data, wavetable, project_dirs, location
         frames_to_gif(dem_wave_dir, dem_wave_gif, fps)
         gif_paths = [dem_gif, dem_wave_gif]
 
-    if SAVE_MP4_FROM_FRAMES:
+    if config.animation.save_mp4_from_frames:
         print("\nAssembling MP4s from frames...")
         dem_mp4 = os.path.join(project_dirs['visualizations'], f"{location_name}_full_dem_4k.mp4")
         dem_wave_mp4 = os.path.join(project_dirs['visualizations'], f"{location_name}_dem_plus_wave_4k.mp4")
@@ -834,41 +829,60 @@ def main():
     print("DEM to Wavetable Converter v3.0 - 4K Frame Export Edition")
     print("=" * 60)
     
-    # Initialize configuration system (new addition)
+    # Initialize and customize configuration
     config = get_global_config()
     
-    # Project setup - change these variables for your project (keeping existing for now)
-    project_name = "Arizona"  # Change this for each project
-    location_name = "chiricahua"      # Change this for each location
-    direction = 'vertical'  # 'horizontal' (north-south) or 'vertical' (east-west)
+    #Custom configuration
+    update_config(
+    # Project settings
+    project_name="California",
+    location_name="yosemite_valley",
+    base_path="./projects/california_wavetables",
     
-    # Center point coordinates - change these for your area of interest (keeping existing for now)
-    center_lat = 31.854842   # Center latitude (decimal degrees)
-    center_lon = -109.465880  # Center longitude (decimal degrees)
-    bounding_box_size_km = 15.0  # Size of bounding box in kilometers
+    # Geographic settings
+    center_lat=37.7749,      # Yosemite Valley
+    center_lon=-119.5733,
+    bounding_box_size_km=25.0,
+    dem_source='glo_30',
+    
+    # Wavetable generation settings
+    wavetable_direction="horizontal",   # east-west profiles
+    wavetable_normalize="percentile",   # percentile normalization
+    num_waves=256,                      # more waves for detail
+    num_samples=2048,                   # standard Serum size
+    
+    # Animation and export settings
+    animation_fps=60,       # higher frame rate
+    export_4k=True,         # enable 4K export
+    save_gif=False,         # disable GIF (large files)
+    save_mp4=True,          # enable MP4 (better compression)
+    bpm=120,                # faster tempo
+    bars=8                  # longer animation
+    )
+    
+    # Optional: Override defaults for this run (uncomment and modify as needed)
+    # update_config(
+    #     project_name="YourProject",
+    #     location_name="your_location",
+    #     center_lat=40.0,
+    #     center_lon=-100.0,
+    #     bounding_box_size_km=20.0,
+    #     wavetable_direction="horizontal"
+    # )
 
-    # Calculate bounding box for 4K frame
-    north, south, east, west = calculate_bounding_box(center_lat, center_lon, bounding_box_size_km)
+    # Calculate bounding box using configuration
+    north, south, east, west = config.geographic.get_bounding_box()
     
+    # Print configuration summary
     print(f"\nConfiguration:")
-    print(f"  Project: {project_name}")
-    print(f"  Location: {location_name}")
-    print(f"  Center: {center_lat:.6f}°N, {center_lon:.6f}°W")
-    print(f"  Bounding box: {bounding_box_size_km} km")
-    print(f"  Calculated bounds: N{north:.6f}, S{south:.6f}, E{east:.6f}, W{west:.6f}")
-    print(f"  Direction: {direction} ("
-          f"{'east–west profiles; bar moves north–south' if direction=='horizontal' else 'north–south profiles; bar moves east–west'})")
-    print(f"  4K Frame Export: {'Enabled' if EXPORT_4K_FRAMES else 'Disabled'}")
-    print(f"  GIF Creation: {'Enabled' if SAVE_GIF_FROM_FRAMES else 'Disabled'}")
-    print(f"  MP4 Creation: {'Enabled' if SAVE_MP4_FROM_FRAMES else 'Disabled'}")
-    print(f"  Frame Rate: {FRAME_FPS} fps")
+    config.print_summary()
     
     # Set up project directory
-    project_dirs = setup_project_directory(project_name)
+    project_dirs = setup_project_directory(config.project.name, config.project.base_path)
     
     # Download DEM data
     print("\nDownloading DEM data...")
-    dem_file = download_dem_data(north, south, east, west, project_dirs, location_name)
+    dem_file = download_dem_data(north, south, east, west, project_dirs, config.project.location_name)
     
     # Load and process the DEM
     print("\nLoading DEM data...")
@@ -879,8 +893,9 @@ def main():
         return None
     
     # Create visualization TIFF
-    print("\nCreating visualization TIFF...")
-    create_visualization_tiff(elevation_data, dem_file)
+    if config.create_preview_images:
+        print("\nCreating visualization TIFF...")
+        create_visualization_tiff(elevation_data, dem_file)
     
     # Check if we have enough valid data
     valid_pixels = np.sum(~np.isnan(elevation_data))
@@ -889,37 +904,39 @@ def main():
         print(f"WARNING: Only {100*valid_pixels/total_pixels:.1f}% of pixels contain valid data")
         print("Consider adjusting your bounding box coordinates")
     
-    # Create wavetable with improved settings
+    # Create wavetable using configuration settings
     print("\nCreating wavetable...")
     wavetable = create_wavetable_from_dem(
         elevation_data, 
-        num_waves=128, 
-        num_samples=2048, 
-        direction=direction,
-        normalize_method='global',
-        detrend='mean'  # Add mean removal for better audio
+        num_waves=config.wavetable.num_waves, 
+        num_samples=config.wavetable.num_samples, 
+        direction=config.wavetable.direction,
+        normalize_method=config.wavetable.normalize_method,
+        detrend=config.wavetable.detrend
     )
     
     # Save wavetable
     print("\nSaving wavetable...")
     wav_file = save_wavetable_as_wav(
-        wavetable, project_dirs, location_name, 
-        direction, 'global', sample_rate=48000
+        wavetable, project_dirs, config.project.location_name, 
+        config.wavetable.direction, config.wavetable.normalize_method, 
+        sample_rate=config.wavetable.sample_rate
     )
     
     # Create visualization
     print("\nCreating visualization...")
     visualize_wavetable(
-        wavetable, project_dirs, location_name, 
-        direction, f"{location_name.replace('_', ' ').title()}",
-        show_plot=False  # Don't block in batch mode
+        wavetable, project_dirs, config.project.location_name, 
+        config.wavetable.direction, f"{config.project.location_name.replace('_', ' ').title()}",
+        show_plot=config.show_interactive_plots
     )
     
     # Create 4K frame export and animation
     print("\nCreating 4K frame export and animation...")
     (frame_dirs, gif_paths) = create_wavetable_animation(
-        elevation_data, wavetable, project_dirs, location_name, 
-        direction, bpm=100, bars=4, fps=FRAME_FPS
+        elevation_data, wavetable, project_dirs, config.project.location_name, 
+        config.wavetable.direction, bpm=config.animation.bpm, 
+        bars=config.animation.bars, fps=config.animation.frame_fps
     )
     dem_dir, dem_wave_dir = frame_dirs
     
@@ -934,7 +951,7 @@ def main():
     
     print(f"\nTips for Serum:")
     print(f"  - Load the WAV file as a wavetable")
-    print(f"  - Each frame is 2048 samples (Serum standard)")
+    print(f"  - Each frame is {config.wavetable.num_samples} samples (Serum standard)")
     print(f"  - Enable X-fade if you hear clicks between frames")
     print(f"  - Try different oscillator modes for varied textures")
     

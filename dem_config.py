@@ -96,7 +96,7 @@ class AnimationConfig:
     frameset_name_dem_wave: str = "frames_4k_dem_plus_wave"
     
     # Output format settings
-    save_gif_from_frames: bool = True
+    save_gif_from_frames: bool = False
     save_mp4_from_frames: bool = True
     
     # Animation timing
