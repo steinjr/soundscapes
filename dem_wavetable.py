@@ -505,20 +505,54 @@ def visualize_wavetable(wavetable, project_dirs, location_name, direction,
     else:
         plt.close(fig)
 
+
 def render_frame_4k_dem(elevation_data, hillshade, width, height, frame_idx, out_dir,
                         direction, bar_pos):
-    """Render 4K DEM-only frame with continuous red bar."""
+    """Render 4K DEM-only frame with continuous red bar and enhanced lighting."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Enhanced lighting and color grading
+    valid_elevations = elevation_data[~np.isnan(elevation_data)]
+    if valid_elevations.size > 0:
+        elev_min, elev_max = np.percentile(valid_elevations, [5, 95])
+        terrain_range = elev_max - elev_min
+        
+        # Terrain-responsive colormap selection
+        if terrain_range > 2000:  # High relief - mountain palette
+            terrain_cmap = 'gist_earth'
+            alpha_terrain = 0.7
+        elif terrain_range < 500:  # Low relief - enhanced contrast
+            terrain_cmap = 'plasma'
+            alpha_terrain = 0.8
+        else:  # Medium relief - standard enhanced
+            terrain_cmap = 'terrain'
+            alpha_terrain = 0.75
+        
+        # Enhanced contrast normalization
+        terrain_normalized = np.clip((elevation_data - elev_min) / max(1e-12, elev_max - elev_min), 0, 1)
+        terrain_enhanced = np.power(terrain_normalized, 0.8)  # Gamma correction for dramatic contrast
+    else:
+        terrain_cmap = 'terrain'
+        alpha_terrain = 0.6
+        terrain_enhanced = elevation_data
+    
     fig = plt.figure(figsize=(38.4, 21.6), dpi=100)
     ax = fig.add_axes([0,0,1,1])
     ax.axis('off')
-    ax.imshow(hillshade, cmap='gray', alpha=0.8, extent=[0, width, height, 0])
-    ax.imshow(elevation_data, cmap='terrain', alpha=0.6, extent=[0, width, height, 0])
+    
+    # Enhanced layered rendering
+    ax.imshow(hillshade, cmap='gray', alpha=0.9, extent=[0, width, height, 0])
+    ax.imshow(terrain_enhanced, cmap=terrain_cmap, alpha=alpha_terrain, extent=[0, width, height, 0])
+    
+    # Enhanced scanning line with glow effect
     if direction == 'horizontal':
-        ax.axhline(y=bar_pos, color='red', linewidth=3, alpha=0.9, antialiased=True)
+        ax.axhline(y=bar_pos, color='red', linewidth=4, alpha=0.9, antialiased=True)
+        ax.axhline(y=bar_pos, color='white', linewidth=1.5, alpha=0.7, antialiased=True)  # Inner glow
     else:
-        ax.axvline(x=bar_pos, color='red', linewidth=3, alpha=0.9, antialiased=True)
+        ax.axvline(x=bar_pos, color='red', linewidth=4, alpha=0.9, antialiased=True)
+        ax.axvline(x=bar_pos, color='white', linewidth=1.5, alpha=0.7, antialiased=True)  # Inner glow
+    
     out_path = out_dir / f"frame_{frame_idx:06d}.png"
     fig.savefig(out_path, dpi=100, bbox_inches=None, pad_inches=0)
     plt.close(fig)
@@ -526,30 +560,70 @@ def render_frame_4k_dem(elevation_data, hillshade, width, height, frame_idx, out
 
 def render_frame_4k_dem_plus_wave(elevation_data, hillshade, width, height,
                                   blended_wave, frame_idx, out_dir, direction, bar_pos):
-    """Render 4K DEM+waveform frame with continuous bar and blended waveform."""
+    """Render 4K DEM+waveform frame with continuous bar, blended waveform, and enhanced lighting."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    
+    # Enhanced lighting and color grading (same as above)
+    valid_elevations = elevation_data[~np.isnan(elevation_data)]
+    if valid_elevations.size > 0:
+        elev_min, elev_max = np.percentile(valid_elevations, [5, 95])
+        terrain_range = elev_max - elev_min
+        
+        # Terrain-responsive colormap selection
+        if terrain_range > 2000:  # High relief - mountain palette
+            terrain_cmap = 'gist_earth'
+            alpha_terrain = 0.7
+        elif terrain_range < 500:  # Low relief - enhanced contrast
+            terrain_cmap = 'plasma'
+            alpha_terrain = 0.8
+        else:  # Medium relief - standard enhanced
+            terrain_cmap = 'terrain'
+            alpha_terrain = 0.75
+        
+        # Enhanced contrast normalization
+        terrain_normalized = np.clip((elevation_data - elev_min) / max(1e-12, elev_max - elev_min), 0, 1)
+        terrain_enhanced = np.power(terrain_normalized, 0.8)  # Gamma correction for dramatic contrast
+    else:
+        terrain_cmap = 'terrain'
+        alpha_terrain = 0.6
+        terrain_enhanced = elevation_data
+    
     fig = plt.figure(figsize=(38.4, 21.6), dpi=100)
     ax = fig.add_axes([0,0,1,1])
     ax.axis('off')
-    ax.imshow(hillshade, cmap='gray', alpha=0.8, extent=[0, width, height, 0])
-    ax.imshow(elevation_data, cmap='terrain', alpha=0.6, extent=[0, width, height, 0])
+    
+    # Enhanced layered rendering
+    ax.imshow(hillshade, cmap='gray', alpha=0.9, extent=[0, width, height, 0])
+    ax.imshow(terrain_enhanced, cmap=terrain_cmap, alpha=alpha_terrain, extent=[0, width, height, 0])
+    
+    # Enhanced scanning line with glow effect
     if direction == 'horizontal':
-        ax.axhline(y=bar_pos, color='red', linewidth=3, alpha=0.9, antialiased=True)
+        ax.axhline(y=bar_pos, color='red', linewidth=4, alpha=0.9, antialiased=True)
+        ax.axhline(y=bar_pos, color='white', linewidth=1.5, alpha=0.7, antialiased=True)  # Inner glow
     else:
-        ax.axvline(x=bar_pos, color='red', linewidth=3, alpha=0.9, antialiased=True)
+        ax.axvline(x=bar_pos, color='red', linewidth=4, alpha=0.9, antialiased=True)
+        ax.axvline(x=bar_pos, color='white', linewidth=1.5, alpha=0.7, antialiased=True)  # Inner glow
 
+    # Enhanced waveform inset with better styling
     inset = inset_axes(ax, width="28%", height="22%", loc="lower left",
                        bbox_to_anchor=(0.02, 0.02, 1, 1),
                        bbox_transform=ax.transAxes, borderpad=0)
-    inset.set_facecolor((1,1,1,0.9))
+    inset.set_facecolor((0.1, 0.1, 0.1, 0.9))  # Dark background for contrast
     t = np.linspace(0, 1, blended_wave.shape[0])
-    inset.plot(t, blended_wave, linewidth=2, antialiased=True)
+    
+    # Enhanced waveform styling
+    inset.plot(t, blended_wave, color='cyan', linewidth=2.5, alpha=0.9, antialiased=True)
+    inset.axhline(y=0, color='white', linewidth=0.8, alpha=0.5)  # Zero line
     inset.set_ylim(-1.1, 1.1)
     inset.set_xticks([])
     inset.set_yticks([])
+    
+    # Enhanced inset border
     for s in inset.spines.values():
-        s.set_alpha(0.5)
+        s.set_color('white')
+        s.set_alpha(0.7)
+        s.set_linewidth(1.5)
 
     out_path = out_dir / f"frame_{frame_idx:06d}.png"
     fig.savefig(out_path, dpi=100, bbox_inches=None, pad_inches=0)
@@ -700,7 +774,7 @@ def main():
     print("=" * 60)
     
     # Project setup - change these variables for your project
-    project_name = "California"  # Change this for each project
+    project_name = "California_New"  # Change this for each project
     location_name = "tunemah_peak"      # Change this for each location
     direction = 'vertical'  # 'horizontal' (north-south) or 'vertical' (east-west)
     
