@@ -206,9 +206,50 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+# === System/Editor Noise ===
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# === Audio / DAW Project Junk ===
-# Common uncompressed audio / cache files (don’t ignore source WAVs you want!)
+# === DEM Wavetable Project Specific ===
+# Project output directories
+projects/
+./projects/
+
+# DEM data files (large geographic datasets)
+*.tif
+*.tiff
+*.hgt
+*.dem
+*.asc
+*.bil
+*.hdr
+
+# Image outputs
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.svg
+
+# Video and animation files
+*.mp4
+*.avi
+*.mov
+*.gif
+*.webm
+
+# Frame export directories
+frames_*/
+*_frames/
+*_4k/
+
+# Visualization outputs
+*_preview.*
+*_visualization.*
+*_hillshade.*
+
+# Audio output files (keep *.wav separate from source samples)
 *.aif
 *.aiff
 *.au
@@ -249,7 +290,23 @@ __marimo__/
 *.vst3
 *.component
 
-# === System/Editor Noise ===
-.DS_Store
-Thumbs.db
-desktop.ini
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# Large data directories (common names)
+data/
+output/
+exports/
+renders/
+cache/
+
+# Backup files
+*_backup.*
+*.backup
+
+# Test files (if you add testing)
+test_output/
+*.test
