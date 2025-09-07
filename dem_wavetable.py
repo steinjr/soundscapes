@@ -292,7 +292,7 @@ def create_visualization_tiff(elevation_data, dem_file):
     print(f"  - Preserves georeferencing for GIS viewers")
 
 def create_wavetable_from_dem(elevation_data, num_waves=32, num_samples=2048,
-                              direction='horizontal', normalize_method='global',
+                              direction='horizontal', normalize_method='percentile',
                               detrend='none'):
     """
     Create wavetable from DEM elevation data with improved normalization and detrend option.
@@ -302,7 +302,7 @@ def create_wavetable_from_dem(elevation_data, num_waves=32, num_samples=2048,
     num_waves: int - number of waveforms in the wavetable
     num_samples: int - samples per waveform
     direction: str - 'horizontal' or 'vertical' cross-sections
-    normalize_method: str - 'global' or 'individual' normalization
+    normalize_method: str - 'global', 'individual', or 'percentile' normalization
     detrend: str - 'none' or 'mean' (subtract per-wave mean for better audio)
     
     Returns:
@@ -352,6 +352,24 @@ def create_wavetable_from_dem(elevation_data, num_waves=32, num_samples=2048,
         global_max = np.nanmax(wavetable)
         if abs(global_max - global_min) > eps:
             wavetable = 2.0 * (wavetable - global_min) / (global_max - global_min) - 1.0
+        else:
+            wavetable.fill(0.0)
+    elif normalize_method == 'percentile':
+        # Percentile-based normalization: preserves terrain relationships while maximizing dynamic range
+        # Calculate global percentiles across entire wavetable (all valid values)
+        valid_values = wavetable[~np.isnan(wavetable)]
+        if valid_values.size > 0:
+            # Use 2nd and 98th percentiles to eliminate outliers while preserving terrain character
+            p2 = np.percentile(valid_values, 2)
+            p98 = np.percentile(valid_values, 98)
+            
+            if abs(p98 - p2) > eps:
+                # Clip outliers to percentile range
+                wavetable_clipped = np.clip(wavetable, p2, p98)
+                # Normalize clipped data to [-1, 1] range
+                wavetable = 2.0 * (wavetable_clipped - p2) / (p98 - p2) - 1.0
+            else:
+                wavetable.fill(0.0)
         else:
             wavetable.fill(0.0)
     else:
